@@ -1,0 +1,18 @@
+[general]
+name=Survey Connector
+qgisMinimumVersion=3.44
+description=Converts NaviModel survey projects to GeoPackage and GeoTIFF
+about=Reads a NaviModel project (.nmp) and turns its routes, pipes, seabed flags, 5-point data, pipe tracker, digitized lines, vehicle track, chart frames and terrain models into one GeoPackage and GeoTIFF files, ready to use in QGIS. The original project is only read, never changed. Depths come out negative, as usual in GIS; this can be changed in the settings. Updates are published on https://sheetmill-lab.com/freebies, where the newest version can always be found. Tested on Windows only; pipe tracker files of newer NaviModel versions (.ptr) are not read yet. Reads project files created with EIVA NaviModel. Not affiliated with or endorsed by EIVA a/s.
+version=0.1.2
+author=SheetMill Lab
+email=support@sheetmill-lab.com
+repository=https://github.com/SheetMill-Lab/survey-connector
+tracker=https://github.com/SheetMill-Lab/survey-connector/issues
+homepage=https://sheetmill-lab.com/freebies
+category=Vector
+icon=icon.svg
+changelog=0.1.2 First version in the QGIS plugin repository.
+tags=survey, hydrography, pipeline, cable, bathymetry, geopackage, geotiff
+experimental=True
+deprecated=False
+hasProcessingProvider=no
