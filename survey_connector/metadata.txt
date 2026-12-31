@@ -13,6 +13,6 @@ category=Vector
 icon=icon.svg
 changelog=0.1.2 First version in the QGIS plugin repository.
 tags=survey, hydrography, pipeline, cable, bathymetry, geopackage, geotiff
-experimental=True
+experimental=False
 deprecated=False
 hasProcessingProvider=no
