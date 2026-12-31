@@ -1,11 +1,10 @@
 """Finds out what a NaviModel project (.nmp) consists of."""
 import os
 import re
-import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from .common import ReadError, lines_of
+from .common import ReadError, lines_of, read_xml
 
 try:                                    # a build without the terrain database works too
     from . import terrain_db
@@ -77,17 +76,17 @@ def read_crs(path):
 def scan(nmp):
     nmp = Path(nmp).resolve()
     try:
-        root = ET.parse(nmp).getroot()
-    except (ET.ParseError, OSError) as ex:
+        root = read_xml(nmp.read_bytes())
+    except (ReadError, OSError) as ex:
         raise ReadError('%s can\'t be read as a NaviModel project: %s' % (nmp.name, ex))
     if root.tag.upper() != 'PROJECT':
         raise ReadError('%s is not a NaviModel project.' % nmp.name)
     own = nmp.parent / nmp.stem
     bases = ([own] if own.is_dir() else []) + [nmp.parent]
-    p = Project(nmp, nmp.stem, root.get('VERSION', ''), bases[0])
+    p = Project(nmp, nmp.stem, root.attrs.get('VERSION', ''), bases[0])
 
     used = {}                           # file -> details from the .nmp
-    for parent in root.iter():
+    for parent in root.everything():
         for e in parent:
             text = (e.text or '').strip()
             if not text or e.tag not in ('File', 'PipFile', 'DBFile', 'Geodesy', 'ProjectSettings'):

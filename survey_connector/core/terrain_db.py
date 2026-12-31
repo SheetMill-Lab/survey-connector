@@ -98,23 +98,24 @@ class Tiles:
         a = np.frombuffer(blob, '<i4', n * n, 4).reshape(n, n)[::-1]
         return np.ma.masked_equal(a, 0 if self.grid.kind == 'count' else EMPTY)
 
-    def _ask(self, what, more='', args=()):
-        return self.con.execute('SELECT %s FROM data WHERE fileid=? AND z=? %s' % (what, more),
-                                (self.grid.file_id, self.grid.level) + tuple(args))
+    def _ask(self, query, *more):
+        return self.con.execute(query, (self.grid.file_id, self.grid.level) + more)
 
     def count(self):
-        return self._ask('COUNT(*)').fetchone()[0]
+        return self._ask('SELECT COUNT(*) FROM data WHERE fileid=? AND z=?').fetchone()[0]
 
     def bounds(self):
         """First and last column and row with a value, counted from the south-west; None if there is none."""
         n = self.grid.size
         out = []
-        for axis, other in (('x', 0), ('y', 1)):
-            values = [r[0] for r in self._ask('DISTINCT ' + axis)]
+        for places, tiles, other in (
+                ('SELECT DISTINCT x FROM data WHERE fileid=? AND z=?', 'SELECT data FROM data WHERE fileid=? AND z=? AND x=?', 0),
+                ('SELECT DISTINCT y FROM data WHERE fileid=? AND z=?', 'SELECT data FROM data WHERE fileid=? AND z=? AND y=?', 1)):
+            values = [r[0] for r in self._ask(places)]
             for order in (sorted(values), sorted(values, reverse=True)):
                 hit = None
                 for v in order:
-                    for (blob,) in self._ask('data', 'AND %s=?' % axis, (v,)):
+                    for (blob,) in self._ask(tiles, v):
                         used = np.flatnonzero((~np.ma.getmaskarray(self._array(blob))[::-1]).any(axis=other))
                         if used.size:
                             i = int(used[0] if len(out) % 2 == 0 else used[-1]) + v * n
@@ -128,5 +129,5 @@ class Tiles:
 
     def __iter__(self):
         # first only the places, so that a large grid is never sorted with its data
-        for row, x, y in self._ask('rowid, x, y', 'ORDER BY y DESC, x').fetchall():
+        for row, x, y in self._ask('SELECT rowid, x, y FROM data WHERE fileid=? AND z=? ORDER BY y DESC, x').fetchall():
             yield x, y, self._array(self.con.execute('SELECT data FROM data WHERE rowid=?', (row,)).fetchone()[0])

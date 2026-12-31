@@ -2,7 +2,6 @@
 import math
 import os
 import re
-import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -10,7 +9,7 @@ import numpy as np
 from osgeo import gdal, ogr, osr
 
 from . import readers
-from .common import Cancelled, ReadError, lines_of
+from .common import Cancelled, ReadError, lines_of, read_xml
 from .project import KIND_NAMES, terrain_db
 
 NODATA = -9999.0
@@ -332,7 +331,7 @@ def _files_table(package, project, items, options):
         package.add(lay, {'name': k, 'value': v})
     if options.keep_settings and project.settings:
         lay = package.layer('project_settings', ogr.wkbNone, [('name', S), ('value', S)], 'Settings of the project')
-        for e in ET.fromstring('\n'.join(lines_of(project.settings))):
+        for e in read_xml('\n'.join(lines_of(project.settings))):
             package.add(lay, {'name': e.tag, 'value': (e.text or '').strip()})
 
 

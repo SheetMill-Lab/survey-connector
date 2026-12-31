@@ -11,7 +11,7 @@ sys.path[:0] = [str(HERE.parent / 'survey_connector'), str(HERE)]
 from osgeo import gdal, ogr
 import sample
 from core import convert, project
-from core.common import Cancelled, ReadError
+from core.common import Cancelled, ReadError, read_xml
 
 gdal.UseExceptions(), ogr.UseExceptions()       # as another plugin may have set it
 
@@ -183,6 +183,28 @@ class Core(unittest.TestCase):
             bad.write_text(text)
             with self.assertRaises(ReadError):
                 project.scan(bad)
+
+    def test_xml_with_entities_is_refused(self):
+        bad = self.dir / 'bad.nmp'
+        for text in ('<!DOCTYPE a [<!ENTITY x "xxxxxxxx"><!ENTITY y "&x;&x;">]><PROJECT><File>&y;</File></PROJECT>',
+                     '<!DOCTYPE a [<!ENTITY x SYSTEM "file:///c:/windows/win.ini">]><PROJECT><File>&x;</File></PROJECT>',
+                     '<!DOCTYPE PROJECT SYSTEM "http://127.0.0.1/a.dtd"><PROJECT/>'):
+            bad.write_text(text)
+            with self.assertRaisesRegex(ReadError, 'not allowed'):
+                project.scan(bad)
+
+    def test_xml_as_written(self):
+        text = ('<A V="1&amp;2"><!-- note --><B>one &lt; <!-- in --> two</B><C/><D>first<E>deep</E>after</D><F><![CDATA[<raw>]]></F>'
+                '<G>\u017b\u00f3\u0142</G></A>')
+        for data in (text, text.encode('utf-8'), text.encode('utf-16'), b'<?xml version="1.0" encoding="windows-1250"?>' + text.encode('cp1250')):
+            root = read_xml(data)
+            self.assertEqual(root.attrs, {'V': '1&2'})
+            self.assertEqual([(n.tag, n.text) for n in root.everything()],
+                             [('A', ''), ('B', 'one <  two'), ('C', ''), ('D', 'first'), ('E', 'deep'), ('F', '<raw>'),
+                              ('G', '\u017b\u00f3\u0142')])
+        for data in ('', 'hello', '<A><B></A>', '<A/><B/>'):
+            with self.assertRaises(ReadError):
+                read_xml(data)
 
 
 if __name__ == '__main__':
